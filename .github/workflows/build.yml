@@ -1,5 +1,5 @@
 
-name: Inspect Android ZIP
+name: Inspect Android Build Settings
 
 on:
   workflow_dispatch:
@@ -12,27 +12,22 @@ jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Extract ZIP
         run: |
           ZIP=$(find . -maxdepth 1 -iname '*.zip' -print -quit)
-          test -n "$ZIP"
           mkdir -p project
           unzip -q "$ZIP" -d project
 
-      - name: Show project structure
+      - name: Read Gradle settings
         run: |
-          echo "===== FILES ====="
-          find project -maxdepth 5 -type f | sort | head -200
-          echo "===== BUILD FILES ====="
-          find project -type f \( \
-            -name 'gradlew' -o \
-            -name 'settings.gradle' -o \
-            -name 'settings.gradle.kts' -o \
-            -name 'build.gradle' -o \
-            -name 'build.gradle.kts' -o \
-            -name 'package.json' \
-          \) -print
+          echo "===== ROOT BUILD ====="
+          cat project/build.gradle
+          echo "===== APP BUILD ====="
+          cat project/app/build.gradle
+          echo "===== SETTINGS ====="
+          cat project/settings.gradle
+          echo "===== README ====="
+          cat project/README_FA.txt
           
