@@ -1,5 +1,5 @@
 
-name: Inspect Android Build Settings
+name: Build SCL90 Android APK
 
 on:
   workflow_dispatch:
@@ -9,25 +9,48 @@ on:
       - '.github/workflows/build.yml'
 
 jobs:
-  inspect:
+  build:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - name: Extract ZIP
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract Android project
         run: |
           ZIP=$(find . -maxdepth 1 -iname '*.zip' -print -quit)
+          if [ -z "$ZIP" ]; then
+            echo "ERROR: ZIP file not found"
+            exit 1
+          fi
           mkdir -p project
           unzip -q "$ZIP" -d project
 
-      - name: Read Gradle settings
+      - name: Find Gradle Wrapper
         run: |
-          echo "===== ROOT BUILD ====="
-          cat project/build.gradle
-          echo "===== APP BUILD ====="
-          cat project/app/build.gradle
-          echo "===== SETTINGS ====="
-          cat project/settings.gradle
-          echo "===== README ====="
-          cat project/README_FA.txt
+          WRAPPER=$(find project -type f -name gradlew -print -quit)
+          if [ -z "$WRAPPER" ]; then
+            echo "ERROR: gradlew not found in ZIP"
+            exit 1
+          fi
+          echo "PROJECT_ROOT=$(dirname "$WRAPPER")" >> "$GITHUB_ENV"
+          chmod +x "$WRAPPER"
+
+      - name: Build APK
+        run: |
+          cd "$PROJECT_ROOT"
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SCL90-Android-APK
+          path: project/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
           
