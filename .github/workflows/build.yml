@@ -1,5 +1,5 @@
 
-name: Inspect Android Project Files
+name: Inspect Gradle Configuration
 
 on:
   workflow_dispatch:
@@ -13,40 +13,29 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Find and Extract ZIP
+      - name: Extract ZIP
         run: |
           ZIP=$(find . -maxdepth 1 -iname '*.zip' -print -quit)
-
           if [ -z "$ZIP" ]; then
-            echo "ERROR: ZIP file not found"
+            echo "ZIP NOT FOUND"
             exit 1
           fi
-
-          echo "ZIP FILE: $ZIP"
-
           mkdir -p project
           unzip -q "$ZIP" -d project
 
-      - name: Show ZIP Contents
+      - name: Show Gradle Configuration
         run: |
-          echo "========== ALL PROJECT FILES =========="
-          find project -maxdepth 6 -type f | sort
+          echo "===== ROOT BUILD.GRADLE ====="
+          cat project/build.gradle
 
-          echo "========== GRADLE FILES =========="
-          find project -type f \( \
-            -name 'gradlew' -o \
-            -name 'build.gradle' -o \
-            -name 'build.gradle.kts' -o \
-            -name 'settings.gradle' -o \
-            -name 'settings.gradle.kts' \
-          \) -print
+          echo "===== APP BUILD.GRADLE ====="
+          cat project/app/build.gradle
 
-          echo "========== ANDROID MANIFEST =========="
-          find project -name AndroidManifest.xml -print
+          echo "===== SETTINGS.GRADLE ====="
+          cat project/settings.gradle
 
-          echo "========== README =========="
-          find project -name README_FA.txt -exec cat {} \;
+          echo "===== GRADLE.PROPERTIES ====="
+          cat project/gradle.properties
           
