@@ -1,5 +1,5 @@
 
-name: Build SCL90 Android APK
+name: Inspect Android Project Files
 
 on:
   workflow_dispatch:
@@ -9,48 +9,44 @@ on:
       - '.github/workflows/build.yml'
 
 jobs:
-  build:
+  inspect:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Extract Android project
+      - name: Find and Extract ZIP
         run: |
           ZIP=$(find . -maxdepth 1 -iname '*.zip' -print -quit)
+
           if [ -z "$ZIP" ]; then
             echo "ERROR: ZIP file not found"
             exit 1
           fi
+
+          echo "ZIP FILE: $ZIP"
+
           mkdir -p project
           unzip -q "$ZIP" -d project
 
-      - name: Find Gradle Wrapper
+      - name: Show ZIP Contents
         run: |
-          WRAPPER=$(find project -type f -name gradlew -print -quit)
-          if [ -z "$WRAPPER" ]; then
-            echo "ERROR: gradlew not found in ZIP"
-            exit 1
-          fi
-          echo "PROJECT_ROOT=$(dirname "$WRAPPER")" >> "$GITHUB_ENV"
-          chmod +x "$WRAPPER"
+          echo "========== ALL PROJECT FILES =========="
+          find project -maxdepth 6 -type f | sort
 
-      - name: Build APK
-        run: |
-          cd "$PROJECT_ROOT"
-          ./gradlew --no-daemon assembleDebug
+          echo "========== GRADLE FILES =========="
+          find project -type f \( \
+            -name 'gradlew' -o \
+            -name 'build.gradle' -o \
+            -name 'build.gradle.kts' -o \
+            -name 'settings.gradle' -o \
+            -name 'settings.gradle.kts' \
+          \) -print
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: SCL90-Android-APK
-          path: project/**/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+          echo "========== ANDROID MANIFEST =========="
+          find project -name AndroidManifest.xml -print
+
+          echo "========== README =========="
+          find project -name README_FA.txt -exec cat {} \;
           
