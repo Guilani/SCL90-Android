@@ -1,5 +1,5 @@
 
-name: Build SCL90 Android APK
+name: Build SCL90 Android Release APK
 
 on:
   workflow_dispatch:
@@ -39,32 +39,39 @@ jobs:
           mkdir -p project
           unzip -q "$ZIP" -d project
 
-      - name: Configure Android Project
+      - name: Prepare Release Signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if ! grep -q "include.*:app" project/settings.gradle; then
-            echo "include ':app'" >> project/settings.gradle
-          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/scl90-release.jks"
 
-          echo "===== SETTINGS ====="
-          cat project/settings.gradle
+          cat > project/keystore.properties <<EOF
+          storeFile=$RUNNER_TEMP/scl90-release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
 
-      - name: Build Debug APK
+      - name: Build Release APK
         run: |
-          gradle --no-daemon -p project assembleDebug
+          gradle --no-daemon -p project assembleRelease
 
       - name: Verify APK
         run: |
           find project -type f -name '*.apk' -print
 
-          if ! find project -type f -name '*.apk' | grep -q .; then
-            echo "ERROR: APK NOT CREATED"
+          if ! find project/app/build/outputs/apk/release -type f -name '*.apk' | grep -q .; then
+            echo "ERROR: RELEASE APK NOT CREATED"
             exit 1
           fi
 
-      - name: Upload APK
+      - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: SCL90-Android-APK
-          path: project/app/build/outputs/apk/debug/*.apk
+          name: SCL90-Android-Release
+          path: project/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           
