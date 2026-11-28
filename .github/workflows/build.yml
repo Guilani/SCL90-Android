@@ -24,25 +24,24 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
 
       - name: Extract ZIP
         run: |
-          ZIP=$(find . -maxdepth 1 -type f -iname '*.zip' -print -quit)
-          if [ -z "$ZIP" ]; then
-            echo "ZIP file not found"
-            exit 1
-          fi
+          ZIP=$(find . -maxdepth 1 -name '*.zip' -print -quit)
+          test -n "$ZIP"
           mkdir -p project
           unzip -q "$ZIP" -d project
 
       - name: Find Android project
         run: |
           GRADLEW=$(find project -type f -name gradlew -print -quit)
-          if [ -z "$GRADLEW" ]; then
-            echo "Gradle wrapper not found in ZIP"
-            exit 1
-          fi
-          echo "GRADLE_DIR=$(dirname "$GRADLEW")" >> $GITHUB_ENV
+          test -n "$GRADLEW"
+          echo "GRADLE_DIR=$(dirname "$GRADLEW")" >> "$GITHUB_ENV"
 
       - name: Build APK
         run: |
@@ -56,3 +55,4 @@ jobs:
           name: SCL90-Android-APK
           path: project/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          
